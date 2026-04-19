@@ -1,0 +1,963 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>SocialFlow — Social Media Scheduler</title>
+<style>
+  :root {
+    --bg: #0f1117;
+    --bg2: #181c27;
+    --bg3: #1e2235;
+    --bg4: #252a3d;
+    --border: rgba(255,255,255,0.08);
+    --border2: rgba(255,255,255,0.13);
+    --text: #f0f2f8;
+    --text2: #9aa0b8;
+    --text3: #5c637a;
+    --blue: #4f7fff;
+    --blue2: #3a6bf0;
+    --blue-bg: rgba(79,127,255,0.12);
+    --green: #34d89a;
+    --green-bg: rgba(52,216,154,0.12);
+    --red: #ff5b5b;
+    --red-bg: rgba(255,91,91,0.1);
+    --amber: #f5a623;
+    --amber-bg: rgba(245,166,35,0.12);
+    --purple: #a78bfa;
+    --purple-bg: rgba(167,139,250,0.12);
+    --radius: 10px;
+    --radius-sm: 7px;
+    --sidebar-w: 220px;
+    --topbar-h: 58px;
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); color: var(--text); min-height: 100vh; display: flex; overflow: hidden; }
+
+  /* ── SIDEBAR ── */
+  #sidebar {
+    width: var(--sidebar-w); background: var(--bg2); border-right: 1px solid var(--border);
+    display: flex; flex-direction: column; height: 100vh; flex-shrink: 0; overflow-y: auto;
+  }
+  .sf-logo {
+    padding: 18px 16px 14px; border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; gap: 10px; font-size: 17px; font-weight: 700; letter-spacing: -0.3px;
+  }
+  .logo-icon {
+    width: 30px; height: 30px; border-radius: 8px; background: var(--blue);
+    display: flex; align-items: center; justify-content: center;
+  }
+  .logo-icon svg { width: 16px; height: 16px; }
+  .logo-text { background: linear-gradient(90deg,#fff,#9ab5ff); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+
+  .nav-section { padding: 14px 12px 4px; font-size: 10px; color: var(--text3); text-transform: uppercase; letter-spacing: 0.08em; }
+  .nav-item {
+    display: flex; align-items: center; gap: 10px; padding: 9px 12px; margin: 1px 6px;
+    border-radius: var(--radius-sm); cursor: pointer; font-size: 13.5px; color: var(--text2);
+    transition: all 0.12s; position: relative;
+  }
+  .nav-item:hover { background: var(--bg3); color: var(--text); }
+  .nav-item.active { background: var(--blue-bg); color: var(--blue); font-weight: 500; }
+  .nav-item .badge {
+    margin-left: auto; background: var(--red); color: white; border-radius: 10px;
+    font-size: 10px; padding: 1px 6px; font-weight: 600;
+  }
+  .nav-item svg { width: 15px; height: 15px; flex-shrink: 0; }
+
+  .sidebar-bottom { margin-top: auto; padding: 12px; border-top: 1px solid var(--border); }
+  .user-card {
+    display: flex; align-items: center; gap: 9px; padding: 9px 10px; border-radius: var(--radius-sm);
+    cursor: pointer; transition: background 0.12s;
+  }
+  .user-card:hover { background: var(--bg3); }
+  .user-av { width: 30px; height: 30px; border-radius: 50%; background: var(--blue); display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 700; flex-shrink: 0; }
+  .plan-badge { font-size: 10px; background: var(--blue-bg); color: var(--blue); padding: 1px 6px; border-radius: 4px; }
+
+  /* ── MAIN ── */
+  #main { flex: 1; display: flex; flex-direction: column; height: 100vh; overflow: hidden; }
+  #topbar {
+    height: var(--topbar-h); border-bottom: 1px solid var(--border); display: flex; align-items: center;
+    padding: 0 20px; gap: 12px; flex-shrink: 0; background: var(--bg);
+  }
+  #topbar-title { font-size: 16px; font-weight: 600; flex: 1; }
+  #topbar-actions { display: flex; gap: 8px; }
+  #content { flex: 1; overflow-y: auto; padding: 22px; }
+
+  /* ── BUTTONS ── */
+  .btn { padding: 7px 14px; border: 1px solid var(--border2); border-radius: var(--radius-sm); background: transparent; color: var(--text); font-size: 13px; cursor: pointer; font-family: inherit; transition: all 0.12s; }
+  .btn:hover { background: var(--bg3); }
+  .btn-blue { background: var(--blue); border-color: var(--blue); color: white; }
+  .btn-blue:hover { background: var(--blue2); border-color: var(--blue2); }
+  .btn-sm { padding: 5px 11px; font-size: 12px; }
+  .btn-ghost { border: none; background: none; color: var(--text2); }
+  .btn-ghost:hover { color: var(--text); background: var(--bg3); }
+  .btn-danger { border-color: var(--red); color: var(--red); }
+  .btn-danger:hover { background: var(--red-bg); }
+
+  /* ── CARDS ── */
+  .card { background: var(--bg2); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; margin-bottom: 12px; }
+  .card-title { font-size: 13px; font-weight: 600; color: var(--text); margin-bottom: 10px; }
+  .metric-grid { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 12px; margin-bottom: 20px; }
+  .metric-card { background: var(--bg2); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px 16px; }
+  .metric-label { font-size: 11px; color: var(--text3); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 7px; }
+  .metric-val { font-size: 26px; font-weight: 700; color: var(--text); }
+  .metric-delta { font-size: 11px; margin-top: 4px; }
+  .delta-up { color: var(--green); } .delta-down { color: var(--red); }
+
+  /* ── TOGGLE ── */
+  .tog { position: relative; width: 36px; height: 20px; flex-shrink: 0; display: inline-block; }
+  .tog input { opacity: 0; width: 0; height: 0; position: absolute; }
+  .tog-track { position: absolute; top: 0; left: 0; right: 0; bottom: 0; background: var(--bg4); border-radius: 20px; cursor: pointer; transition: background 0.15s; border: 1px solid var(--border2); }
+  .tog-track::after { content: ""; position: absolute; width: 14px; height: 14px; left: 2px; top: 2px; background: var(--text2); border-radius: 50%; transition: all 0.15s; }
+  .tog input:checked ~ .tog-track { background: var(--blue); border-color: var(--blue); }
+  .tog input:checked ~ .tog-track::after { transform: translateX(16px); background: white; }
+
+  /* ── PLATFORM CHIPS ── */
+  .plat-row { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0; }
+  .plat-chip {
+    display: flex; align-items: center; gap: 7px; padding: 7px 12px;
+    border: 1px solid var(--border2); border-radius: 8px; cursor: pointer; transition: all 0.12s;
+    background: var(--bg3);
+  }
+  .plat-chip.on { border-color: var(--blue); background: var(--blue-bg); }
+  .plat-chip.on .pn { color: var(--blue); }
+  .pn { font-size: 12px; color: var(--text2); }
+  .pd { width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0; }
+
+  /* ── QUEUE ── */
+  .queue-item { display: flex; gap: 12px; align-items: flex-start; padding: 14px; background: var(--bg2); border: 1px solid var(--border); border-radius: var(--radius); margin-bottom: 8px; transition: border-color 0.12s; }
+  .queue-item:hover { border-color: var(--border2); }
+  .q-time { font-size: 11px; color: var(--text3); min-width: 88px; line-height: 1.6; }
+  .q-body { flex: 1; min-width: 0; }
+  .q-text { font-size: 13px; color: var(--text); line-height: 1.55; margin-bottom: 7px; }
+  .plat-badge { display: inline-flex; align-items: center; gap: 3px; padding: 2px 7px; border-radius: 5px; font-size: 10px; font-weight: 600; margin-right: 4px; }
+  .status-badge { display: inline-block; padding: 2px 7px; border-radius: 4px; font-size: 10px; font-weight: 600; }
+
+  /* ── CALENDAR ── */
+  .cal-wrap { background: var(--bg2); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
+  .cal-nav { display: flex; align-items: center; justify-content: space-between; padding: 14px 16px; border-bottom: 1px solid var(--border); }
+  .cal-grid { display: grid; grid-template-columns: repeat(7, minmax(0,1fr)); }
+  .cal-hdr { background: var(--bg3); padding: 8px 6px; text-align: center; font-size: 11px; color: var(--text3); font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; border-bottom: 1px solid var(--border); }
+  .cal-cell { min-height: 90px; padding: 6px; border-right: 1px solid var(--border); border-bottom: 1px solid var(--border); cursor: pointer; transition: background 0.1s; }
+  .cal-cell:hover { background: var(--bg3); }
+  .cal-cell.other { opacity: 0.35; }
+  .cal-cell.today { background: var(--blue-bg); }
+  .cal-day { font-size: 12px; color: var(--text3); margin-bottom: 4px; }
+  .cal-cell.today .cal-day { color: var(--blue); font-weight: 700; }
+  .cal-post-pill { background: var(--blue); color: white; border-radius: 4px; font-size: 9px; padding: 2px 5px; margin-bottom: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  /* ── ANALYTICS ── */
+  .bar-wrap { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+  .bar-label { font-size: 12px; color: var(--text2); min-width: 80px; }
+  .bar-bg { flex: 1; height: 6px; background: var(--bg4); border-radius: 4px; overflow: hidden; }
+  .bar-fill { height: 100%; border-radius: 4px; }
+  .bar-val { font-size: 11px; color: var(--text3); min-width: 40px; text-align: right; }
+
+  /* ── TEAM ── */
+  .team-row { display: flex; align-items: center; gap: 12px; padding: 12px 14px; background: var(--bg2); border: 1px solid var(--border); border-radius: var(--radius); margin-bottom: 8px; }
+  .team-av { width: 36px; height: 36px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; color: white; flex-shrink: 0; }
+  .team-info { flex: 1; min-width: 0; }
+  .team-name { font-size: 13px; font-weight: 600; color: var(--text); }
+  .team-email { font-size: 11px; color: var(--text3); }
+
+  /* ── CHANNELS ── */
+  .channel-row { display: flex; align-items: center; gap: 12px; padding: 12px 14px; background: var(--bg2); border: 1px solid var(--border); border-radius: var(--radius); margin-bottom: 8px; }
+  .ch-icon { width: 36px; height: 36px; border-radius: 9px; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 800; color: white; flex-shrink: 0; }
+
+  /* ── INBOX ── */
+  .inbox-item { display: flex; gap: 12px; padding: 13px; background: var(--bg2); border: 1px solid var(--border); border-radius: var(--radius); margin-bottom: 8px; cursor: pointer; transition: border-color 0.1s; }
+  .inbox-item:hover { border-color: var(--border2); }
+  .inbox-item.unread { border-left: 2px solid var(--blue); }
+  .inbox-av { width: 36px; height: 36px; border-radius: 50%; background: var(--bg4); display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700; flex-shrink: 0; color: var(--text2); }
+
+  /* ── INPUTS ── */
+  input[type=text], input[type=email], input[type=date], input[type=time], textarea, select {
+    background: var(--bg3); border: 1px solid var(--border2); border-radius: var(--radius-sm);
+    color: var(--text); font-family: inherit; font-size: 13px; padding: 8px 11px; outline: none;
+    transition: border-color 0.12s;
+  }
+  input:focus, textarea:focus, select:focus { border-color: var(--blue); }
+  textarea { resize: vertical; }
+  ::placeholder { color: var(--text3); }
+  select option { background: var(--bg3); }
+
+  /* ── TABS ── */
+  .tabs { display: flex; border-bottom: 1px solid var(--border); margin-bottom: 18px; gap: 2px; }
+  .tab { padding: 9px 16px; font-size: 13px; cursor: pointer; color: var(--text3); border-bottom: 2px solid transparent; margin-bottom: -1px; transition: all 0.12s; }
+  .tab:hover { color: var(--text2); }
+  .tab.active { color: var(--blue); border-bottom-color: var(--blue); font-weight: 500; }
+
+  /* ── VIEWS ── */
+  .view { display: none; }
+  .view.active { display: block; }
+
+  /* ── MODALS ── */
+  .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.6); z-index: 100; display: flex; align-items: center; justify-content: center; }
+  .modal { background: var(--bg2); border: 1px solid var(--border2); border-radius: 14px; padding: 22px; width: 480px; max-width: 95vw; }
+  .modal-title { font-size: 16px; font-weight: 700; margin-bottom: 16px; }
+  .modal-close { float: right; cursor: pointer; color: var(--text3); font-size: 20px; line-height: 1; margin-top: -2px; }
+  .modal-close:hover { color: var(--text); }
+
+  /* ── FORM ROW ── */
+  .form-row { margin-bottom: 12px; }
+  .form-label { font-size: 11px; color: var(--text3); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 5px; }
+  .form-row input, .form-row textarea, .form-row select { width: 100%; }
+
+  /* ── NOTIFICATION ── */
+  #notif { position: fixed; top: 18px; right: 18px; background: var(--bg2); border: 1px solid var(--border2); border-radius: var(--radius); padding: 12px 18px; font-size: 13px; z-index: 200; display: none; max-width: 320px; }
+  #notif.show { display: flex; align-items: center; gap: 9px; }
+  #notif.success { border-left: 3px solid var(--green); }
+  #notif.error { border-left: 3px solid var(--red); }
+
+  /* ── PRICING PAGE ── */
+  .pricing-grid { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 16px; margin-top: 20px; }
+  .price-card { background: var(--bg2); border: 1px solid var(--border); border-radius: 14px; padding: 22px; }
+  .price-card.popular { border-color: var(--blue); position: relative; }
+  .pop-label { position: absolute; top: -10px; left: 50%; transform: translateX(-50%); background: var(--blue); color: white; font-size: 10px; font-weight: 700; padding: 2px 12px; border-radius: 10px; white-space: nowrap; }
+  .price-name { font-size: 15px; font-weight: 700; margin-bottom: 4px; }
+  .price-desc { font-size: 11px; color: var(--text3); margin-bottom: 16px; }
+  .price-amount { font-size: 32px; font-weight: 800; margin-bottom: 2px; }
+  .price-amount span { font-size: 13px; color: var(--text3); font-weight: 400; }
+  .price-per { font-size: 11px; color: var(--text3); margin-bottom: 18px; }
+  .feat-list { list-style: none; margin-bottom: 20px; }
+  .feat-list li { font-size: 12px; color: var(--text2); padding: 5px 0; display: flex; align-items: flex-start; gap: 7px; border-bottom: 1px solid var(--border); }
+  .feat-list li:last-child { border-bottom: none; }
+  .feat-check { color: var(--green); font-size: 13px; flex-shrink: 0; margin-top: 1px; }
+
+  /* ── AUTOMATION ── */
+  .auto-row { display: flex; align-items: flex-start; gap: 14px; padding: 14px; background: var(--bg2); border: 1px solid var(--border); border-radius: var(--radius); margin-bottom: 8px; }
+  .auto-icon { width: 36px; height: 36px; background: var(--purple-bg); border-radius: 8px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+
+  /* ── SCROLLBAR ── */
+  ::-webkit-scrollbar { width: 5px; } ::-webkit-scrollbar-track { background: transparent; } ::-webkit-scrollbar-thumb { background: var(--bg4); border-radius: 4px; }
+
+  /* ── RESPONSIVE ── */
+  @media(max-width:768px){
+    #sidebar{ width: 56px; }
+    .nav-item span, .nav-section, .logo-text, .user-card .user-info { display: none; }
+    .nav-item { justify-content: center; padding: 10px; }
+    .metric-grid { grid-template-columns: repeat(2, minmax(0,1fr)); }
+    .pricing-grid { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<!-- NOTIFICATION -->
+<div id="notif"></div>
+
+<!-- MODALS -->
+<div class="modal-overlay" id="modal" style="display:none;" onclick="closeModal(event)">
+  <div class="modal" id="modal-body" onclick="event.stopPropagation()"></div>
+</div>
+
+<!-- SIDEBAR -->
+<div id="sidebar">
+  <div class="sf-logo">
+    <div class="logo-icon">
+      <svg viewBox="0 0 16 16" fill="none">
+        <rect x="1" y="1" width="6" height="6" rx="1.5" fill="white"/>
+        <rect x="9" y="1" width="6" height="6" rx="1.5" fill="white" opacity=".7"/>
+        <rect x="1" y="9" width="6" height="6" rx="1.5" fill="white" opacity=".7"/>
+        <rect x="9" y="9" width="6" height="6" rx="1.5" fill="white" opacity=".4"/>
+      </svg>
+    </div>
+    <span class="logo-text">SocialFlow</span>
+  </div>
+
+  <div class="nav-section">Publish</div>
+  <div class="nav-item active" id="nav-compose" onclick="nav('compose')">
+    <svg viewBox="0 0 15 15" fill="none"><rect x="1.5" y="1.5" width="12" height="12" rx="2" stroke="currentColor" stroke-width="1.3"/><path d="M4.5 5h6M4.5 7.5h6M4.5 10h4" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>
+    <span>Compose</span>
+  </div>
+  <div class="nav-item" id="nav-queue" onclick="nav('queue')">
+    <svg viewBox="0 0 15 15" fill="none"><path d="M2 4h11M2 7.5h11M2 11h11" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>
+    <span>Queue</span>
+  </div>
+  <div class="nav-item" id="nav-calendar" onclick="nav('calendar')">
+    <svg viewBox="0 0 15 15" fill="none"><rect x="1.5" y="2.5" width="12" height="11" rx="1.5" stroke="currentColor" stroke-width="1.3"/><path d="M1.5 6h12" stroke="currentColor" stroke-width="1.3"/><path d="M5 1v3M10 1v3" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>
+    <span>Calendar</span>
+  </div>
+
+  <div class="nav-section">Engage</div>
+  <div class="nav-item" id="nav-inbox" onclick="nav('inbox')">
+    <svg viewBox="0 0 15 15" fill="none"><path d="M1.5 3.5h12v8a1 1 0 01-1 1h-10a1 1 0 01-1-1v-8z" stroke="currentColor" stroke-width="1.3"/><path d="M1.5 3.5l6 5 6-5" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>
+    <span>Inbox</span>
+    <span class="badge" id="inbox-badge">3</span>
+  </div>
+
+  <div class="nav-section">Grow</div>
+  <div class="nav-item" id="nav-analytics" onclick="nav('analytics')">
+    <svg viewBox="0 0 15 15" fill="none"><path d="M2 11.5L5 8l2.5 2.5L10 7l3-4" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    <span>Analytics</span>
+  </div>
+  <div class="nav-item" id="nav-automate" onclick="nav('automate')">
+    <svg viewBox="0 0 15 15" fill="none"><circle cx="7.5" cy="7.5" r="2" stroke="currentColor" stroke-width="1.3"/><path d="M7.5 2v2M7.5 11v2M2 7.5h2M11 7.5h2M3.5 3.5l1.5 1.5M10 10l1.5 1.5M3.5 11.5L5 10M10 5l1.5-1.5" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>
+    <span>Automate</span>
+  </div>
+
+  <div class="nav-section">Workspace</div>
+  <div class="nav-item" id="nav-channels" onclick="nav('channels')">
+    <svg viewBox="0 0 15 15" fill="none"><circle cx="7.5" cy="7.5" r="5.5" stroke="currentColor" stroke-width="1.3"/><path d="M7.5 2C7.5 2 5 4.5 5 7.5s2.5 5.5 2.5 5.5M7.5 2C7.5 2 10 4.5 10 7.5s-2.5 5.5-2.5 5.5M2 7.5h11" stroke="currentColor" stroke-width="1.3"/></svg>
+    <span>Channels</span>
+  </div>
+  <div class="nav-item" id="nav-team" onclick="nav('team')">
+    <svg viewBox="0 0 15 15" fill="none"><circle cx="5.5" cy="4.5" r="2.5" stroke="currentColor" stroke-width="1.3"/><circle cx="10.5" cy="4.5" r="2" stroke="currentColor" stroke-width="1.3"/><path d="M1 13c0-2.5 2-4 4.5-4s4.5 1.5 4.5 4" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/><path d="M10.5 9c1.5 0 3 1 3 3" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>
+    <span>Team</span>
+  </div>
+  <div class="nav-item" id="nav-pricing" onclick="nav('pricing')">
+    <svg viewBox="0 0 15 15" fill="none"><rect x="1.5" y="2" width="12" height="11" rx="1.5" stroke="currentColor" stroke-width="1.3"/><path d="M5 7.5h5M5 5h5M5 10h3" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>
+    <span>Pricing</span>
+  </div>
+
+  <div class="sidebar-bottom">
+    <div class="user-card">
+      <div class="user-av">YO</div>
+      <div class="user-info">
+        <div style="font-size:12px;font-weight:600;">You (Admin)</div>
+        <span class="plan-badge">Team Plan</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MAIN -->
+<div id="main">
+  <div id="topbar">
+    <div id="topbar-title">New Post</div>
+    <div id="topbar-actions">
+      <button class="btn btn-sm" onclick="saveDraft()">Save draft</button>
+      <button class="btn btn-blue btn-sm" onclick="schedulePost()">Schedule</button>
+    </div>
+  </div>
+
+  <div id="content">
+
+    <!-- ══ COMPOSE ══ -->
+    <div class="view active" id="view-compose">
+      <div class="card">
+        <div style="font-size:11px;color:var(--text3);text-transform:uppercase;letter-spacing:.06em;margin-bottom:9px;">Post to platforms</div>
+        <div class="plat-row" id="plat-row"></div>
+        <div style="font-size:11px;color:var(--text3);margin-top:6px;">Toggle platforms on/off — only connected channels appear here. <span style="color:var(--blue);cursor:pointer;" onclick="nav('channels')">Manage channels</span></div>
+      </div>
+
+      <div class="card">
+        <textarea id="ptxt" placeholder="What do you want to share today?" style="width:100%;min-height:130px;background:transparent;border:none;font-size:14px;color:var(--text);line-height:1.65;padding:0;" oninput="ucc()"></textarea>
+        <div style="border-top:1px solid var(--border);padding-top:11px;margin-top:8px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;">
+          <div style="display:flex;gap:7px;flex-wrap:wrap;">
+            <button class="btn btn-sm">📷 Photo</button>
+            <button class="btn btn-sm">🎬 Video</button>
+            <button class="btn btn-sm" onclick="hashtagSuggest()"># Hashtags</button>
+            <button class="btn btn-sm" onclick="openAI()" style="background:var(--blue-bg);border-color:var(--blue);color:var(--blue);">✦ AI Write ↗</button>
+            <button class="btn btn-sm" onclick="recycleContent()">♻ Recycle</button>
+          </div>
+          <div style="font-size:11px;color:var(--text3);" id="cc">0 / 2200</div>
+        </div>
+      </div>
+
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px;">
+        <div class="card" style="margin-bottom:0;">
+          <div class="card-title">First comment</div>
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;">
+            <div style="font-size:12px;color:var(--text2);">Auto-post hashtags as a comment</div>
+            <label class="tog"><input type="checkbox" id="fct" onchange="toggleFC()"><div class="tog-track"></div></label>
+          </div>
+          <div id="fca" style="display:none;">
+            <textarea placeholder="#hashtags or first comment..." style="width:100%;min-height:60px;font-size:12px;"></textarea>
+          </div>
+        </div>
+        <div class="card" style="margin-bottom:0;">
+          <div class="card-title">Post approval</div>
+          <div style="font-size:12px;color:var(--text2);margin-bottom:8px;">Require approval before publishing</div>
+          <div style="display:flex;align-items:center;gap:8px;">
+            <label class="tog"><input type="checkbox" id="approval-tog"><div class="tog-track"></div></label>
+            <select style="flex:1;" id="approval-who">
+              <option>Any admin</option>
+              <option>Alex Johnson</option>
+              <option>Maria Santos</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Scheduling</div>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px;">
+          <div><div class="form-label">Date</div><input type="date" id="sd"/></div>
+          <div><div class="form-label">Time</div><input type="time" id="st"/></div>
+          <div><div class="form-label">Time zone</div>
+            <select>
+              <option>Eastern Time (ET)</option><option>Pacific Time (PT)</option>
+              <option>Central Time (CT)</option><option>UTC</option><option>GMT +1 (BST)</option>
+            </select>
+          </div>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button class="btn btn-sm" onclick="suggestTime()">✦ Best time to post</button>
+          <button class="btn btn-sm" onclick="addToQueue()">Add to queue</button>
+          <button class="btn btn-blue btn-sm" onclick="schedulePost()">Schedule post</button>
+          <button class="btn btn-sm" onclick="postNow()">Post now</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══ QUEUE ══ -->
+    <div class="view" id="view-queue">
+      <div style="display:flex;gap:8px;align-items:center;margin-bottom:16px;flex-wrap:wrap;">
+        <button class="btn btn-blue btn-sm" onclick="nav('compose')">+ New post</button>
+        <button class="btn btn-sm" onclick="showBulkUpload()">Bulk schedule (CSV)</button>
+        <div style="flex:1;"></div>
+        <select class="btn" style="font-size:12px;padding:5px 10px;">
+          <option>All platforms</option>
+          <option>Facebook</option><option>Instagram</option><option>LinkedIn</option>
+          <option>X / Twitter</option><option>TikTok</option>
+        </select>
+        <select class="btn" style="font-size:12px;padding:5px 10px;">
+          <option>All statuses</option><option>Scheduled</option><option>Published</option><option>Draft</option><option>Pending approval</option>
+        </select>
+      </div>
+      <div id="ql"></div>
+    </div>
+
+    <!-- ══ CALENDAR ══ -->
+    <div class="view" id="view-calendar">
+      <div class="cal-wrap">
+        <div class="cal-nav">
+          <button class="btn btn-sm" onclick="calNav(-1)">← Prev</button>
+          <div style="font-size:15px;font-weight:700;" id="cml"></div>
+          <button class="btn btn-sm" onclick="calNav(1)">Next →</button>
+        </div>
+        <div class="cal-grid" id="cal-hdr"></div>
+        <div class="cal-grid" id="cal-grid"></div>
+      </div>
+    </div>
+
+    <!-- ══ INBOX ══ -->
+    <div class="view" id="view-inbox">
+      <div class="tabs">
+        <div class="tab active" onclick="switchTab(this,'inbox-all')">All <span style="background:var(--bg4);border-radius:4px;padding:1px 6px;font-size:10px;margin-left:3px;">8</span></div>
+        <div class="tab" onclick="switchTab(this,'inbox-comments')">Comments</div>
+        <div class="tab" onclick="switchTab(this,'inbox-mentions')">Mentions</div>
+        <div class="tab" onclick="switchTab(this,'inbox-dms')">DMs</div>
+      </div>
+      <div id="inbox-all">
+        <div id="inbox-list"></div>
+      </div>
+      <div id="inbox-comments" style="display:none;color:var(--text3);font-size:13px;">No unread comments.</div>
+      <div id="inbox-mentions" style="display:none;color:var(--text3);font-size:13px;">No mentions.</div>
+      <div id="inbox-dms" style="display:none;color:var(--text3);font-size:13px;">No direct messages.</div>
+    </div>
+
+    <!-- ══ ANALYTICS ══ -->
+    <div class="view" id="view-analytics">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;flex-wrap:wrap;gap:8px;">
+        <select style="font-size:12px;padding:6px 10px;"><option>Last 30 days</option><option>Last 7 days</option><option>Last 90 days</option><option>This year</option></select>
+        <div style="display:flex;gap:8px;">
+          <button class="btn btn-sm" onclick="exportReport('pdf')">Export PDF</button>
+          <button class="btn btn-sm" onclick="exportReport('csv')">Export CSV</button>
+        </div>
+      </div>
+      <div class="metric-grid">
+        <div class="metric-card"><div class="metric-label">Total reach</div><div class="metric-val">24,812</div><div class="metric-delta delta-up">▲ 12% vs prior period</div></div>
+        <div class="metric-card"><div class="metric-label">Engagement rate</div><div class="metric-val">4.8%</div><div class="metric-delta delta-up">▲ 0.6pp</div></div>
+        <div class="metric-card"><div class="metric-label">Posts published</div><div class="metric-val">38</div><div class="metric-delta delta-up">▲ 5 posts</div></div>
+        <div class="metric-card"><div class="metric-label">Link clicks</div><div class="metric-val">1,204</div><div class="metric-delta delta-up">▲ 18%</div></div>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:16px;">
+        <div class="card" style="margin-bottom:0;">
+          <div class="card-title">Platform reach breakdown</div>
+          <div id="plat-bars"></div>
+        </div>
+        <div class="card" style="margin-bottom:0;">
+          <div class="card-title">Best posting times</div>
+          <div style="font-size:12px;color:var(--text2);line-height:2;">
+            <div style="display:flex;justify-content:space-between;"><span>Mon – Wed</span><span style="color:var(--green);">9:00 AM & 5:30 PM</span></div>
+            <div style="display:flex;justify-content:space-between;"><span>Thu – Fri</span><span style="color:var(--green);">12:00 PM & 7:00 PM</span></div>
+            <div style="display:flex;justify-content:space-between;"><span>Weekend</span><span style="color:var(--amber);">10:00 AM</span></div>
+          </div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title">Top performing posts</div>
+        <div id="top-posts"></div>
+      </div>
+    </div>
+
+    <!-- ══ AUTOMATE ══ -->
+    <div class="view" id="view-automate">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
+        <div style="font-size:13px;color:var(--text2);">Set up automations to publish content without manual work.</div>
+        <button class="btn btn-blue btn-sm" onclick="showAddAutomation()">+ New automation</button>
+      </div>
+      <div id="auto-list"></div>
+      <div style="margin-top:18px;">
+        <div class="card-title" style="margin-bottom:12px;">Available automation types</div>
+        <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;">
+          <div class="card auto-row" style="flex-direction:column;cursor:pointer;" onclick="showAddAutomation('rss')">
+            <div class="auto-icon" style="margin-bottom:10px;"><svg width="18" height="18" viewBox="0 0 18 18" fill="none"><circle cx="4" cy="14" r="2" fill="var(--purple)"/><path d="M2 8c4.4 0 8 3.6 8 8" stroke="var(--purple)" stroke-width="1.5" stroke-linecap="round"/><path d="M2 3c7.2 0 13 5.8 13 13" stroke="var(--purple)" stroke-width="1.5" stroke-linecap="round"/></svg></div>
+            <div style="font-size:13px;font-weight:600;color:var(--text);">RSS Auto-post</div>
+            <div style="font-size:11px;color:var(--text3);margin-top:3px;">Auto-share from your blog or any RSS feed</div>
+          </div>
+          <div class="card auto-row" style="flex-direction:column;cursor:pointer;" onclick="showAddAutomation('recycle')">
+            <div class="auto-icon" style="margin-bottom:10px;background:var(--green-bg);"><svg width="18" height="18" viewBox="0 0 18 18" fill="none"><path d="M9 3l3 3-3 3" stroke="var(--green)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M12 6H6a3 3 0 000 6h1" stroke="var(--green)" stroke-width="1.5" stroke-linecap="round"/><path d="M9 15l-3-3 3-3" stroke="var(--green)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M6 12h6a3 3 0 000-6h-1" stroke="var(--green)" stroke-width="1.5" stroke-linecap="round"/></svg></div>
+            <div style="font-size:13px;font-weight:600;color:var(--text);">Content recycling</div>
+            <div style="font-size:11px;color:var(--text3);margin-top:3px;">Automatically re-share your best posts</div>
+          </div>
+          <div class="card auto-row" style="flex-direction:column;cursor:pointer;" onclick="showAddAutomation('trigger')">
+            <div class="auto-icon" style="margin-bottom:10px;background:var(--amber-bg);"><svg width="18" height="18" viewBox="0 0 18 18" fill="none"><path d="M10 2L4 10h6l-2 6 8-8h-6l2-8z" stroke="var(--amber)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+            <div style="font-size:13px;font-weight:600;color:var(--text);">Auto-reply trigger</div>
+            <div style="font-size:11px;color:var(--text3);margin-top:3px;">Reply automatically to comments/DMs</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══ CHANNELS ══ -->
+    <div class="view" id="view-channels">
+      <div style="font-size:13px;color:var(--text2);margin-bottom:14px;">Connect your accounts. Toggling a channel off removes it from the composer globally.</div>
+      <div id="ch-list"></div>
+      <button class="btn btn-sm" onclick="connectChannel()" style="margin-top:6px;">+ Connect new channel</button>
+    </div>
+
+    <!-- ══ TEAM ══ -->
+    <div class="view" id="view-team">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;flex-wrap:wrap;gap:8px;">
+        <div style="font-size:13px;color:var(--text2);">Manage team members and their permissions. Invited users get an email to join.</div>
+        <button class="btn btn-blue btn-sm" onclick="showInviteModal()">+ Invite member</button>
+      </div>
+      <div class="card" style="margin-bottom:14px;background:var(--bg3);">
+        <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;text-align:center;">
+          <div><div style="font-size:22px;font-weight:700;" id="admin-count">1</div><div style="font-size:11px;color:var(--text3);">Admins</div></div>
+          <div><div style="font-size:22px;font-weight:700;" id="editor-count">1</div><div style="font-size:11px;color:var(--text3);">Editors</div></div>
+          <div><div style="font-size:22px;font-weight:700;" id="viewer-count">1</div><div style="font-size:11px;color:var(--text3);">Viewers</div></div>
+        </div>
+      </div>
+      <div id="team-list"></div>
+    </div>
+
+    <!-- ══ PRICING ══ -->
+    <div class="view" id="view-pricing">
+      <div style="text-align:center;margin-bottom:4px;">
+        <div style="font-size:24px;font-weight:800;margin-bottom:8px;">Simple, transparent pricing</div>
+        <div style="font-size:14px;color:var(--text2);margin-bottom:16px;">14-day free trial on all paid plans. No credit card required.</div>
+        <div style="display:inline-flex;align-items:center;gap:8px;background:var(--bg2);border:1px solid var(--border);border-radius:8px;padding:4px 6px;">
+          <button class="btn btn-sm btn-blue" id="bill-m" onclick="setBilling('monthly')">Monthly</button>
+          <button class="btn btn-sm" id="bill-a" onclick="setBilling('annual')">Annual <span style="color:var(--green);font-size:10px;">Save 20%</span></button>
+        </div>
+      </div>
+      <div class="pricing-grid">
+        <div class="price-card">
+          <div class="price-name">Free</div>
+          <div class="price-desc">For individuals getting started</div>
+          <div class="price-amount">$0<span></span></div>
+          <div class="price-per">Forever free</div>
+          <ul class="feat-list">
+            <li><span class="feat-check">✓</span>3 social channels</li>
+            <li><span class="feat-check">✓</span>15 scheduled posts</li>
+            <li><span class="feat-check">✓</span>Basic analytics (14 days)</li>
+            <li><span class="feat-check">✓</span>1 user</li>
+            <li><span class="feat-check">✓</span>Content calendar</li>
+          </ul>
+          <button class="btn" style="width:100%;">Get started free</button>
+        </div>
+        <div class="price-card popular">
+          <div class="pop-label">Most popular</div>
+          <div class="price-name">Starter</div>
+          <div class="price-desc">For creators and small businesses</div>
+          <div class="price-amount" id="starter-price">$5<span>/channel/mo</span></div>
+          <div class="price-per" id="starter-note">Billed monthly</div>
+          <ul class="feat-list">
+            <li><span class="feat-check">✓</span>Unlimited post scheduling</li>
+            <li><span class="feat-check">✓</span>12 social channels</li>
+            <li><span class="feat-check">✓</span>Analytics (6 months)</li>
+            <li><span class="feat-check">✓</span>AI content assistant</li>
+            <li><span class="feat-check">✓</span>First comment scheduling</li>
+            <li><span class="feat-check">✓</span>Bulk CSV upload (300 posts)</li>
+            <li><span class="feat-check">✓</span>Hashtag suggestions</li>
+          </ul>
+          <button class="btn btn-blue" style="width:100%;">Start free trial</button>
+        </div>
+        <div class="price-card">
+          <div class="price-name">Team</div>
+          <div class="price-desc">For growing teams and agencies</div>
+          <div class="price-amount" id="team-price">$9<span>/channel/mo</span></div>
+          <div class="price-per" id="team-note">Billed monthly</div>
+          <ul class="feat-list">
+            <li><span class="feat-check">✓</span>Everything in Starter</li>
+            <li><span class="feat-check">✓</span>Unlimited team members</li>
+            <li><span class="feat-check">✓</span>Post approval workflows</li>
+            <li><span class="feat-check">✓</span>Content recycling</li>
+            <li><span class="feat-check">✓</span>RSS auto-posting</li>
+            <li><span class="feat-check">✓</span>Social inbox (Respond)</li>
+            <li><span class="feat-check">✓</span>White-label reports</li>
+            <li><span class="feat-check">✓</span>Analytics (2 years)</li>
+          </ul>
+          <button class="btn btn-blue" style="width:100%;">Start free trial</button>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+// ── DATA ──
+const PLATS = [
+  {id:'facebook',name:'Facebook',color:'#1877F2',short:'FB'},
+  {id:'instagram',name:'Instagram',color:'#E1306C',short:'IG'},
+  {id:'twitter',name:'X/Twitter',color:'#fff',short:'X'},
+  {id:'linkedin',name:'LinkedIn',color:'#0A66C2',short:'LI'},
+  {id:'tiktok',name:'TikTok',color:'#ff0050',short:'TT'},
+  {id:'youtube',name:'YouTube',color:'#FF0000',short:'YT'},
+  {id:'pinterest',name:'Pinterest',color:'#E60023',short:'P'},
+  {id:'threads',name:'Threads',color:'#aaa',short:'TH'},
+  {id:'bluesky',name:'Bluesky',color:'#0085ff',short:'BS'},
+  {id:'reddit',name:'Reddit',color:'#FF4500',short:'R'},
+  {id:'gbp',name:'Google Business',color:'#4285F4',short:'GBP'},
+  {id:'whatsapp',name:'WhatsApp Biz',color:'#25D366',short:'WA'},
+];
+
+let PS = {facebook:true,instagram:true,twitter:false,linkedin:true,tiktok:false,youtube:false,pinterest:false,threads:false,bluesky:false,reddit:false,gbp:false,whatsapp:false};
+let CE = {facebook:true,instagram:true,twitter:true,linkedin:true,tiktok:true,youtube:true,pinterest:false,threads:true,bluesky:false,reddit:false,gbp:false,whatsapp:false};
+
+let TEAM = [
+  {name:'Alex Johnson',email:'alex@company.com',role:'Admin',color:'#4f7fff',ini:'AJ',status:'active'},
+  {name:'Maria Santos',email:'maria@company.com',role:'Editor',color:'#34d89a',ini:'MS',status:'active'},
+  {name:'James Park',email:'james@company.com',role:'Viewer',color:'#a78bfa',ini:'JP',status:'pending'},
+];
+
+let POSTS = [
+  {id:1,text:'Excited to announce our summer collection! Check the link in bio for exclusive early access deals.',platforms:['facebook','instagram','linkedin'],date:'2026-04-21',time:'09:00',status:'scheduled'},
+  {id:2,text:'Behind the scenes: how we craft our products. Quality is at the heart of everything we do.',platforms:['instagram','tiktok'],date:'2026-04-22',time:'14:30',status:'scheduled'},
+  {id:3,text:'Join us for a live Q&A tomorrow at 3PM EST. Submit your questions in the comments!',platforms:['facebook','twitter','linkedin'],date:'2026-04-23',time:'11:00',status:'pending'},
+  {id:4,text:'Weekend offer ends Sunday! Use code SPRING20 for 20% off — link in bio.',platforms:['facebook','instagram','twitter','pinterest'],date:'2026-04-19',time:'08:00',status:'published'},
+];
+
+let INBOX = [
+  {id:1,from:'Sarah K.',plat:'instagram',platColor:'#E1306C',msg:'This looks amazing! Where can I buy it?',time:'2m ago',read:false},
+  {id:2,from:'TechBlog',plat:'twitter',platColor:'#fff',msg:'Mentioned you in a tweet about top tools of 2026',time:'18m ago',read:false},
+  {id:3,from:'Mark T.',plat:'facebook',platColor:'#1877F2',msg:'Can you share more details about shipping times?',time:'1h ago',read:false},
+  {id:4,from:'Growth Co.',plat:'linkedin',platColor:'#0A66C2',msg:'Would love to collaborate — sent you a message.',time:'3h ago',read:true},
+  {id:5,from:'Jenny L.',plat:'instagram',platColor:'#E1306C',msg:'Love this! Reposted to my story 🔥',time:'5h ago',read:true},
+];
+
+let AUTOS = [
+  {id:1,type:'rss',name:'Blog RSS auto-post',desc:'https://yourblog.com/feed',enabled:true,icon:'📡'},
+  {id:2,type:'recycle',name:'Recycle top posts',desc:'Every 14 days, re-share posts with 100+ engagement',enabled:true,icon:'♻'},
+];
+
+let CY=2026, CM=3;
+const MONTHS=['January','February','March','April','May','June','July','August','September','October','November','December'];
+const DAYS=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+
+// ── NAVIGATION ──
+function nav(v) {
+  document.querySelectorAll('.nav-item').forEach(e=>e.classList.remove('active'));
+  document.querySelectorAll('.view').forEach(e=>e.classList.remove('active'));
+  const ni=document.getElementById('nav-'+v); if(ni)ni.classList.add('active');
+  const ve=document.getElementById('view-'+v); if(ve)ve.classList.add('active');
+  const titles={compose:'New Post',queue:'Queue',calendar:'Calendar',inbox:'Inbox',analytics:'Analytics',automate:'Automation',channels:'Channels',team:'Team',pricing:'Pricing'};
+  const actions={
+    compose:'<button class="btn btn-sm" onclick="saveDraft()">Save draft</button><button class="btn btn-blue btn-sm" onclick="schedulePost()">Schedule</button>',
+    queue:'<button class="btn btn-blue btn-sm" onclick="nav(\'compose\')">+ New post</button>',
+    calendar:'<button class="btn btn-sm" onclick="nav(\'compose\')">+ New post</button>',
+    analytics:'<button class="btn btn-sm" onclick="exportReport(\'pdf\')">Export PDF</button>',
+    team:'<button class="btn btn-blue btn-sm" onclick="showInviteModal()">+ Invite member</button>',
+    channels:'<button class="btn btn-sm" onclick="connectChannel()">+ Connect channel</button>',
+    inbox:'<button class="btn btn-sm" onclick="markAllRead()">Mark all read</button>',
+    automate:'<button class="btn btn-blue btn-sm" onclick="showAddAutomation()">+ New automation</button>',
+  };
+  document.getElementById('topbar-title').textContent = titles[v]||v;
+  document.getElementById('topbar-actions').innerHTML = actions[v]||'';
+  if(v==='queue')renderQ();
+  if(v==='calendar')renderCal();
+  if(v==='analytics')renderAn();
+  if(v==='team')renderTeam();
+  if(v==='channels')renderCh();
+  if(v==='inbox')renderInbox();
+  if(v==='automate')renderAuto();
+}
+
+// ── PLATFORM TOGGLES ──
+function renderPR() {
+  document.getElementById('plat-row').innerHTML = PLATS.filter(p=>CE[p.id]).map(p=>{
+    const on=PS[p.id];
+    return `<div class="plat-chip ${on?'on':''}" onclick="tP('${p.id}')">
+      <div class="pd" style="background:${p.color}"></div>
+      <span class="pn">${p.name}</span>
+      <label class="tog" onclick="e=>e.stopPropagation()"><input type="checkbox" ${on?'checked':''} onchange="tP('${p.id}');event.stopPropagation()"><div class="tog-track"></div></label>
+    </div>`;
+  }).join('');
+}
+function tP(id){PS[id]=!PS[id];renderPR();}
+function ucc(){const t=document.getElementById('ptxt').value;document.getElementById('cc').textContent=t.length+' / 2200';}
+function toggleFC(){document.getElementById('fca').style.display=document.getElementById('fct').checked?'block':'none';}
+
+// ── NOTIFICATIONS ──
+function notify(msg,type='success'){
+  const n=document.getElementById('notif');
+  n.innerHTML=(type==='success'?'✓ ':'⚠ ')+msg;
+  n.className='show '+type;
+  setTimeout(()=>n.className='',3200);
+}
+
+// ── QUEUE ──
+function gb(pid){const p=PLATS.find(x=>x.id===pid);if(!p)return'';const c=p.color==='#fff'?'#555':'';return`<span class="plat-badge" style="background:${p.color}22;color:${p.color==='#fff'?'#bbb':p.color};">${p.short}</span>`;}
+function renderQ(){
+  const s=[...POSTS].sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time));
+  document.getElementById('ql').innerHTML = s.length ? s.map(post=>{
+    const sc={scheduled:'#4f7fff',published:'#34d89a',pending:'#f5a623',draft:'#9aa0b8'}[post.status]||'#9aa0b8';
+    return `<div class="queue-item">
+      <div class="q-time">${post.date}<br>${post.time}<br><span class="status-badge" style="background:${sc}22;color:${sc};">${post.status}</span></div>
+      <div class="q-body"><div class="q-text">${post.text}</div><div>${post.platforms.map(gb).join('')}</div></div>
+      <div style="display:flex;gap:6px;flex-shrink:0;">
+        <button class="btn btn-sm" onclick="editPost(${post.id})">Edit</button>
+        <button class="btn btn-sm btn-danger" onclick="delPost(${post.id})">Delete</button>
+      </div>
+    </div>`;
+  }).join('') : '<div style="color:var(--text3);font-size:13px;padding:20px;text-align:center;">No posts yet. <span style="color:var(--blue);cursor:pointer;" onclick="nav(\'compose\')">Create your first post →</span></div>';
+}
+function delPost(id){POSTS=POSTS.filter(p=>p.id!==id);renderQ();notify('Post deleted');}
+function editPost(id){const p=POSTS.find(x=>x.id===id);if(!p)return;nav('compose');document.getElementById('ptxt').value=p.text;ucc();Object.keys(PS).forEach(k=>PS[k]=false);p.platforms.forEach(pid=>PS[pid]=true);renderPR();}
+
+// ── CALENDAR ──
+function renderCal(){
+  document.getElementById('cml').textContent=MONTHS[CM]+' '+CY;
+  document.getElementById('cal-hdr').innerHTML=DAYS.map(d=>`<div class="cal-hdr">${d}</div>`).join('');
+  const fd=new Date(CY,CM,1).getDay(), dim=new Date(CY,CM+1,0).getDate(), dipm=new Date(CY,CM,0).getDate();
+  const t=new Date(); let html='', day=1, pd=dipm-fd+1, nd=1;
+  for(let i=0;i<42;i++){
+    let cd,om=false,tod=false;
+    if(i<fd){cd=pd++;om=true;}
+    else if(day>dim){cd=nd++;om=true;}
+    else{cd=day;tod=t.getFullYear()===CY&&t.getMonth()===CM&&t.getDate()===cd;day++;}
+    const ds=`${CY}-${String(CM+1).padStart(2,'0')}-${String(cd).padStart(2,'0')}`;
+    const dp=om?[]:POSTS.filter(p=>p.date===ds);
+    html+=`<div class="cal-cell${om?' other':''}${tod?' today':''}" onclick="calDayClick('${ds}')">
+      <div class="cal-day">${cd}</div>
+      ${dp.map(p=>`<div class="cal-post-pill">${p.text.substring(0,18)}…</div>`).join('')}
+    </div>`;
+  }
+  document.getElementById('cal-grid').innerHTML=html;
+}
+function calNav(d){CM+=d;if(CM<0){CM=11;CY--;}if(CM>11){CM=0;CY++;}renderCal();}
+function calDayClick(ds){document.getElementById('sd').value=ds;nav('compose');}
+
+// ── ANALYTICS ──
+function renderAn(){
+  const pd=[{n:'Facebook',r:12400,e:5.2,color:'#1877F2'},{n:'Instagram',r:8900,e:6.8,color:'#E1306C'},{n:'LinkedIn',r:3512,e:3.1,color:'#0A66C2'}];
+  const max=Math.max(...pd.map(x=>x.r));
+  document.getElementById('plat-bars').innerHTML=pd.map(p=>`
+    <div class="bar-wrap"><div class="bar-label">${p.n}</div>
+    <div class="bar-bg"><div class="bar-fill" style="width:${Math.round(p.r/max*100)}%;background:${p.color};"></div></div>
+    <div class="bar-val">${p.r.toLocaleString()}</div></div>
+  `).join('');
+  const pub=POSTS.filter(p=>p.status==='published');
+  document.getElementById('top-posts').innerHTML=pub.length?pub.map(p=>`
+    <div style="padding:11px 0;border-bottom:1px solid var(--border);display:flex;gap:12px;align-items:flex-start;">
+      <div style="flex:1;font-size:13px;color:var(--text);line-height:1.5;">${p.text}</div>
+      <div style="font-size:11px;color:var(--text3);text-align:right;min-width:110px;">2,841 reach<br>4.7% eng.<br>${p.platforms.map(gb).join('')}</div>
+    </div>
+  `).join(''):'<div style="color:var(--text3);font-size:13px;">No published posts yet.</div>';
+}
+
+// ── CHANNELS ──
+function renderCh(){
+  document.getElementById('ch-list').innerHTML=PLATS.map(p=>`
+    <div class="channel-row">
+      <div class="ch-icon" style="background:${p.color==='#fff'?'#333':p.color};">${p.short}</div>
+      <div style="flex:1;"><div style="font-size:13px;font-weight:600;color:var(--text);">${p.name}</div>
+      <div style="font-size:11px;color:${CE[p.id]?'var(--green)':'var(--text3)'};">${CE[p.id]?'● Connected':'○ Not connected'}</div></div>
+      <label class="tog"><input type="checkbox" ${CE[p.id]?'checked':''} onchange="toggleCE('${p.id}')"><div class="tog-track"></div></label>
+    </div>
+  `).join('');
+}
+function toggleCE(id){CE[id]=!CE[id];if(!CE[id])PS[id]=false;renderCh();renderPR();}
+function connectChannel(){notify('Opens OAuth flow in a live deployment — connect your '+' account to any platform.','success');}
+
+// ── TEAM ──
+function renderTeam(){
+  document.getElementById('admin-count').textContent=TEAM.filter(m=>m.role==='Admin').length;
+  document.getElementById('editor-count').textContent=TEAM.filter(m=>m.role==='Editor').length;
+  document.getElementById('viewer-count').textContent=TEAM.filter(m=>m.role==='Viewer').length;
+  document.getElementById('team-list').innerHTML=TEAM.map((m,i)=>`
+    <div class="team-row">
+      <div class="team-av" style="background:${m.color};">${m.ini}</div>
+      <div class="team-info">
+        <div class="team-name">${m.name}${m.status==='pending'?'<span style="font-size:10px;background:var(--amber-bg);color:var(--amber);padding:2px 7px;border-radius:4px;margin-left:7px;font-weight:600;">Pending</span>':''}</div>
+        <div class="team-email">${m.email}</div>
+      </div>
+      <select style="font-size:12px;padding:5px 8px;" onchange="changeRole(${i},this.value)">
+        <option ${m.role==='Admin'?'selected':''}>Admin</option>
+        <option ${m.role==='Editor'?'selected':''}>Editor</option>
+        <option ${m.role==='Viewer'?'selected':''}>Viewer</option>
+      </select>
+      <button class="btn btn-sm btn-danger" onclick="rmMember(${i})">Remove</button>
+    </div>
+  `).join('');
+}
+function changeRole(i,r){TEAM[i].role=r;renderTeam();}
+function rmMember(i){if(confirm('Remove '+TEAM[i].name+'?')){TEAM.splice(i,1);renderTeam();notify('Team member removed');}}
+function showInviteModal(){
+  openModal(`<div class="modal-title">Invite team member <span class="modal-close" onclick="closeModal()">×</span></div>
+    <div class="form-row"><div class="form-label">Full name</div><input type="text" id="mn" placeholder="e.g. Jane Smith"/></div>
+    <div class="form-row"><div class="form-label">Email address</div><input type="email" id="me" placeholder="jane@company.com"/></div>
+    <div class="form-row"><div class="form-label">Role</div><select id="mr"><option>Editor</option><option>Viewer</option><option>Admin</option></select></div>
+    <div style="display:flex;gap:8px;margin-top:4px;">
+      <button class="btn btn-blue" style="flex:1;" onclick="inviteMember()">Send invite</button>
+      <button class="btn" onclick="closeModal()">Cancel</button>
+    </div>`);
+}
+function inviteMember(){
+  const n=document.getElementById('mn').value.trim(),e=document.getElementById('me').value.trim(),r=document.getElementById('mr').value;
+  if(!n||!e){notify('Please enter name and email','error');return;}
+  const clrs=['#4f7fff','#34d89a','#f5a623','#ff5b5b','#a78bfa'];
+  TEAM.push({name:n,email:e,role:r,color:clrs[TEAM.length%clrs.length],ini:n.split(' ').map(w=>w[0]).join('').toUpperCase().substring(0,2),status:'pending'});
+  closeModal();renderTeam();notify('Invite sent to '+e);
+}
+
+// ── INBOX ──
+function renderInbox(){
+  const unread=INBOX.filter(i=>!i.read).length;
+  document.getElementById('inbox-badge').textContent=unread;
+  document.getElementById('inbox-badge').style.display=unread?'inline-block':'none';
+  document.getElementById('inbox-list').innerHTML=INBOX.map(item=>`
+    <div class="inbox-item${item.read?'':' unread'}" onclick="readInbox(${item.id})">
+      <div class="inbox-av" style="background:${item.platColor}22;color:${item.platColor};">${item.from[0]}</div>
+      <div style="flex:1;min-width:0;">
+        <div style="display:flex;align-items:center;gap:8px;margin-bottom:3px;">
+          <span style="font-size:13px;font-weight:${item.read?'400':'600'};color:var(--text);">${item.from}</span>
+          <span style="font-size:10px;color:${item.platColor};background:${item.platColor}22;padding:1px 6px;border-radius:4px;">${item.plat}</span>
+          <span style="font-size:11px;color:var(--text3);margin-left:auto;">${item.time}</span>
+        </div>
+        <div style="font-size:13px;color:var(--text2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${item.msg}</div>
+      </div>
+    </div>
+  `).join('');
+}
+function readInbox(id){const i=INBOX.find(x=>x.id===id);if(i)i.read=true;renderInbox();}
+function markAllRead(){INBOX.forEach(i=>i.read=true);renderInbox();notify('All messages marked as read');}
+function switchTab(el,id){
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  el.classList.add('active');
+  ['inbox-all','inbox-comments','inbox-mentions','inbox-dms'].forEach(tid=>{
+    const el=document.getElementById(tid);if(el)el.style.display=tid===id?'block':'none';
+  });
+}
+
+// ── AUTOMATE ──
+function renderAuto(){
+  document.getElementById('auto-list').innerHTML=AUTOS.length?AUTOS.map((a,i)=>`
+    <div class="auto-row">
+      <div class="auto-icon">${a.icon}</div>
+      <div style="flex:1;"><div style="font-size:13px;font-weight:600;color:var(--text);">${a.name}</div><div style="font-size:11px;color:var(--text3);margin-top:2px;">${a.desc}</div></div>
+      <label class="tog"><input type="checkbox" ${a.enabled?'checked':''} onchange="AUTOS[${i}].enabled=this.checked"><div class="tog-track"></div></label>
+      <button class="btn btn-sm btn-danger" style="margin-left:8px;" onclick="delAuto(${i})">Remove</button>
+    </div>
+  `).join(''):'<div style="color:var(--text3);font-size:13px;padding:16px 0;">No automations set up yet. Add one below.</div>';
+}
+function delAuto(i){AUTOS.splice(i,1);renderAuto();notify('Automation removed');}
+function showAddAutomation(type){
+  openModal(`<div class="modal-title">New automation <span class="modal-close" onclick="closeModal()">×</span></div>
+    <div class="form-row"><div class="form-label">Type</div><select id="auto-type"><option value="rss">RSS Auto-post</option><option value="recycle">Content recycling</option><option value="trigger">Auto-reply trigger</option></select></div>
+    <div class="form-row"><div class="form-label">Name</div><input type="text" id="auto-name" placeholder="e.g. Blog RSS"/></div>
+    <div class="form-row"><div class="form-label">Description / URL</div><input type="text" id="auto-desc" placeholder="RSS feed URL or rule description"/></div>
+    <div style="display:flex;gap:8px;margin-top:4px;">
+      <button class="btn btn-blue" style="flex:1;" onclick="addAuto()">Add automation</button>
+      <button class="btn" onclick="closeModal()">Cancel</button>
+    </div>`);
+}
+function addAuto(){
+  const type=document.getElementById('auto-type').value;
+  const name=document.getElementById('auto-name').value.trim();
+  const desc=document.getElementById('auto-desc').value.trim();
+  if(!name){notify('Please enter a name','error');return;}
+  const icons={rss:'📡',recycle:'♻',trigger:'⚡'};
+  AUTOS.push({id:Date.now(),type,name,desc:desc||'No description',enabled:true,icon:icons[type]||'⚙'});
+  closeModal();renderAuto();notify('Automation added');
+}
+
+// ── POST ACTIONS ──
+function schedulePost(){
+  const txt=document.getElementById('ptxt').value.trim();
+  if(!txt){notify('Write something first!','error');return;}
+  const active=Object.keys(PS).filter(k=>PS[k]);
+  if(!active.length){notify('Toggle on at least one platform','error');return;}
+  const d=document.getElementById('sd').value,t=document.getElementById('st').value;
+  if(!d||!t){notify('Pick a date and time','error');return;}
+  const approval=document.getElementById('approval-tog').checked;
+  POSTS.push({id:Date.now(),text:txt,platforms:active,date:d,time:t,status:approval?'pending':'scheduled'});
+  document.getElementById('ptxt').value='';ucc();
+  notify(approval?'Post submitted for approval':'Post scheduled!');
+}
+function addToQueue(){
+  const txt=document.getElementById('ptxt').value.trim();
+  if(!txt){notify('Write something first!','error');return;}
+  const active=Object.keys(PS).filter(k=>PS[k]);
+  const n=new Date();n.setHours(n.getHours()+2);
+  POSTS.push({id:Date.now(),text:txt,platforms:active,date:n.toISOString().split('T')[0],time:n.toTimeString().substring(0,5),status:'scheduled'});
+  document.getElementById('ptxt').value='';ucc();nav('queue');
+}
+function postNow(){
+  const txt=document.getElementById('ptxt').value.trim();
+  if(!txt){notify('Write something first!','error');return;}
+  const active=Object.keys(PS).filter(k=>PS[k]);
+  const n=new Date();
+  POSTS.push({id:Date.now(),text:txt,platforms:active,date:n.toISOString().split('T')[0],time:n.toTimeString().substring(0,5),status:'published'});
+  document.getElementById('ptxt').value='';ucc();notify('Post published!');
+}
+function saveDraft(){const txt=document.getElementById('ptxt').value.trim();if(!txt){notify('Nothing to save','error');return;}const active=Object.keys(PS).filter(k=>PS[k]);POSTS.push({id:Date.now(),text:txt,platforms:active,date:'—',time:'—',status:'draft'});document.getElementById('ptxt').value='';ucc();notify('Draft saved');}
+function suggestTime(){
+  const suggestions=['09:00','12:30','17:00','19:30'];
+  const pick=suggestions[Math.floor(Math.random()*suggestions.length)];
+  const n=new Date();n.setDate(n.getDate()+1);
+  document.getElementById('st').value=pick;
+  document.getElementById('sd').value=n.toISOString().split('T')[0];
+  notify('Best time suggested: '+pick+' (based on engagement data)');
+}
+function hashtagSuggest(){
+  openModal(`<div class="modal-title">Hashtag suggestions <span class="modal-close" onclick="closeModal()">×</span></div>
+    <div style="font-size:13px;color:var(--text2);margin-bottom:14px;">Based on your caption content and niche:</div>
+    <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px;">
+      ${['#socialmedia','#marketing','#digitalmarketing','#contentcreator','#branding','#smallbusiness','#entrepreneur','#instagram','#growthhacking','#trending'].map(h=>`<span style="background:var(--blue-bg);color:var(--blue);padding:5px 11px;border-radius:6px;font-size:12px;cursor:pointer;" onclick="addHashtag('${h}')">${h}</span>`).join('')}
+    </div>
+    <button class="btn btn-sm" onclick="closeModal()">Done</button>`);
+}
+function addHashtag(h){const t=document.getElementById('ptxt');t.value=(t.value+' '+h).trim();ucc();notify('Hashtag added');}
+function recycleContent(){
+  openModal(`<div class="modal-title">Recycle a top post <span class="modal-close" onclick="closeModal()">×</span></div>
+    <div style="font-size:13px;color:var(--text2);margin-bottom:14px;">Select a published post to re-share:</div>
+    ${POSTS.filter(p=>p.status==='published').map(p=>`<div style="padding:10px;border:1px solid var(--border2);border-radius:8px;margin-bottom:8px;cursor:pointer;" onclick="recyclePost(${p.id})"><div style="font-size:13px;color:var(--text);margin-bottom:5px;">${p.text.substring(0,80)}…</div><div>${p.platforms.map(gb).join('')}</div></div>`).join('')||'<div style="color:var(--text3);">No published posts to recycle yet.</div>'}
+    <button class="btn btn-sm" style="margin-top:8px;" onclick="closeModal()">Cancel</button>`);
+}
+function recyclePost(id){const p=POSTS.find(x=>x.id===id);if(!p)return;document.getElementById('ptxt').value=p.text;ucc();closeModal();notify('Post loaded — edit and reschedule');}
+function exportReport(type){notify('Exporting '+type.toUpperCase()+' report… (connects to backend in live deployment)');}
+function showBulkUpload(){openModal(`<div class="modal-title">Bulk schedule (CSV) <span class="modal-close" onclick="closeModal()">×</span></div><div style="font-size:13px;color:var(--text2);margin-bottom:14px;">Upload a CSV with columns: date, time, text, platforms</div><input type="file" accept=".csv" style="width:100%;margin-bottom:12px;"/><div style="font-size:11px;color:var(--text3);margin-bottom:14px;">Up to 300 posts per upload on Starter plan. Unlimited on Team plan.</div><button class="btn btn-blue" style="width:100%;" onclick="closeModal();notify('CSV uploaded — posts added to queue')">Upload CSV</button>`);}
+function openAI(){sendPrompt('Help me write 3 variations of a social media post: one for Facebook (friendly, 2-3 sentences), one for Instagram (visual, 5 hashtags), one for LinkedIn (professional). What is the topic?');}
+
+// ── MODAL ──
+function openModal(html){document.getElementById('modal-body').innerHTML=html;document.getElementById('modal').style.display='flex';}
+function closeModal(e){if(!e||e.target===document.getElementById('modal'))document.getElementById('modal').style.display='none';}
+
+// ── PRICING ──
+let billing='monthly';
+function setBilling(b){
+  billing=b;
+  document.getElementById('bill-m').className='btn btn-sm '+(b==='monthly'?'btn-blue':'');
+  document.getElementById('bill-a').className='btn btn-sm '+(b==='annual'?'btn-blue':'');
+  document.getElementById('starter-price').innerHTML=(b==='annual'?'$4':'$5')+'<span>/channel/mo</span>';
+  document.getElementById('starter-note').textContent=b==='annual'?'Billed annually ($48/yr per channel)':'Billed monthly';
+  document.getElementById('team-price').innerHTML=(b==='annual'?'$7':'$9')+'<span>/channel/mo</span>';
+  document.getElementById('team-note').textContent=b==='annual'?'Billed annually ($84/yr per channel)':'Billed monthly';
+}
+
+// ── INIT ──
+const now=new Date();
+document.getElementById('sd').value=now.toISOString().split('T')[0];
+document.getElementById('st').value='09:00';
+renderPR();
+</script>
+</body>
+</html>
